@@ -1,0 +1,21 @@
+# 驾驶舱噪声频谱分析出图依赖
+# 目标机：x86_64 / Ubuntu 22.04 LTS / Python 3.11.11 / pip 24.2（纯内网，无外网）
+#
+# 在外网机下载 cp311 + x86_64 的 wheel：
+#   python3 -m pip download -r tools/noise_spectrum/requirements-offline.txt \
+#       --only-binary=:all: \
+#       --platform manylinux2014_x86_64 \
+#       --python-version 3.11 \
+#       --implementation cp \
+#       --abi cp311 \
+#       --dest wheels
+#
+# 目标机离线安装：
+#   python3 -m pip install --no-index --find-links=wheels -r requirements-offline.txt
+#
+# 说明：以下版本均提供 cp311 / manylinux2014_x86_64 轮子。
+# 若目标机 Python 不是 3.11，请去掉版本 pin 重新下载，并把 --python-version/--abi 改成对应版本。
+numpy==1.26.4
+scipy==1.13.1
+matplotlib==3.9.2
+pillow==10.4.0

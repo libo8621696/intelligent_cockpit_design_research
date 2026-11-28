@@ -1,0 +1,154 @@
+# 驾驶舱多源机械噪声分离与参数化合成 —— 默认训练配置
+# 所有相对路径均相对于 noise_separation/ 项目根目录。
+
+data:
+  # 结构化数据库（由 `python -m noise_sep.build_database` 从 backend/ 生成）
+  database: data/noise_database.json
+  strict_records: data/flight_noise_metadata.json   # docx 要求的纯对象列表
+  # 权威数据源（路径相对**仓库根**，即 backend/ 所在目录）：
+  #   backend/cockpit.db  noise_library_row 的 18 列噪声/飞行参数
+  #   backend/noise_clips <rec>_ch{1,2}/*.wav 的 16 bit/44.1 kHz 单声道 5 s 片段
+  sqlite: backend/cockpit.db
+  clips_root: backend/noise_clips
+  stage_grouped: true        # MoM 只叠加同飞行阶段的两个混合片段
+  num_workers: 8             # 每卡 worker 数；2×V100 老机器建议降到 4
+  wave_scale: 0.5            # 全局统一缩放，推理/分离需保持一致
+
+model:
+  n_src: 3                   # 气动 / 发动机 / 环控
+  in_chan: 2                 # 0.5 m 双麦克风
+  channels: 256              # 编码器隐维度
+  bottleneck: 128
+  kernel_size: 128           # 文档规定的自由一维卷积窗长
+  stride: 64                 # 文档规定的步长（时序降 64 倍）
+  num_blocks: 8
+  num_repeats: 4
+  mixture_consistency: magsq
+
+loss:
+  lambda_time: 1.0
+  lambda_snr: 1.0            # SNR 形式时域项（与归一化 L2 同量级）
+  lambda_spatial: 0.2        # SCM 空间一致性项权重（文档规定 0.2）
+  lambda_div: 0.05           # 多样性正则，抑制 MixIT 退化解
+  n_fft: 2048
+  hop_length: 512
+
+train:
+  epochs: 30
+  # 每卡 batch。有效 batch = 每卡 batch × 卡数：
+  #   4×L20  ：2 × 4 = 8（显存充裕可用 --batch-size 4 → 16）
+  #   2×V100 ：2 × 2 = 4（16 GB 显存下建议保持 2）
+  batch_size: 2
+  val_batch_size: 1
+  lr: 0.001
+  weight_decay: 0.00001
+  grad_accum: 1
+  grad_clip: 5.0
+  amp: true                  # L20 / V100 均支持 fp16 AMP；仅 CUDA 生效
+  seed: 0
+  val_fraction: 0.1          # 按录音划分验证集（防止同录音片段泄漏）
+  log_every: 20
+
+separate:
+  checkpoint: runs/separation/best.pt
+  output_dir: runs/separated
+  batch_size: 1
+  save_audio: true
+  limit: 0                   # 0 = 全库
+  per_recording: 0           # >0 时每条录音只取前 N 段（快速验证）
+  # 噪声分离模型本体（TDCN++）的 ONNX / INT8 交付产物
+  onnx_path: runs/separation/noise_separator.onnx
+  quantized_onnx_path: runs/separation/noise_separator.int8.onnx
+
+synth:
+  # 输出 16 维输入 → 三路幅度谱模板 + 时域调制 + 三路 Leq 的轻量合成器
+  n_fft: 2048
+  hop_length: 512
+  sample_rate: 65536
+  time_frames: 641           # center=True: 1 + 327680 // 512
+  hidden: [256, 512, 1024]
+  rank: 32
+  time_rank: 8
+  epochs: 60
+  batch_size: 32
+  lr: 0.001
+  weight_decay: 0.0001
+  val_fraction: 0.1
+  w_template: 1.0
+  w_modulation: 0.5
+  w_leq: 1.0
+  num_workers: 4
+  separated_database: runs/separated/separated_database.json
+  checkpoint: runs/synth/best.pt
+  onnx_path: runs/synth/noise_synthesizer.onnx
+  quantized_onnx_path: runs/synth/noise_synthesizer.int8.onnx
+  metadata: runs/synth/synth_metadata.json
+  normalizer: runs/separation/normalizer.json
+
+infer:
+  checkpoint: runs/synth/best.pt
+  normalizer: runs/separation/normalizer.json
+  sample_rate: 65536
+  duration_sec: 5.0
+  n_fft: 2048
+  hop_length: 512
+  calibration_offset_db: 112.82
+  random_seed: null           # null = 每次请求随机相位（保持听感自然）
+  leq_range: [40.0, 120.0]
+
+service:
+  # 优先加载 INT8 量化模型（若存在），否则回退 FP32 ONNX / PyTorch
+  onnx_path: runs/synth/noise_synthesizer.onnx
+  quantized_onnx_path: runs/synth/noise_synthesizer.int8.onnx
+  prefer_quantized: true
+  metadata: runs/synth/synth_metadata.json
+  host: 127.0.0.1
+  port: 8000
+
+# ---------------------------------------------------------------------------
+# 文本条件模型（任务场景需求文字 → 噪声音频 + 频谱，单张 ONNX 图）
+# 训练前置：已完成分离 + 提取 + 声学合成器训练（runs/synth/best.pt）
+# ---------------------------------------------------------------------------
+text_synth:
+  # 文本编码器（UTF-8 字节 → 膨胀卷积 → 句向量）
+  embed_dim: 96
+  conv_channels: [96, 128, 128]
+  dilations: [1, 2, 4]
+  conv_kernel: 5
+  dropout: 0.1
+  adapter_dim: 16
+  adapter: true
+  # 图内数值槽解码（把「18000 英尺」「250 节」绑定到字段）
+  use_slots: true
+  slot_window: 24
+  max_len: 192                 # text_bytes 固定长度（≈ 60 个汉字）
+  # 训练
+  stage: text                  # text = 只训文本分支；joint = 文本 + 声学联合微调
+  text_epochs: 30
+  joint_epochs: 10
+  text_lr: 0.001
+  joint_lr: 0.0002
+  weight_decay: 0.0001
+  batch_size: 32
+  num_workers: 4
+  val_fraction: 0.1
+  variants: [full, medium, sparse]
+  w_param: 1.0                 # 参数回归权重
+  w_stage: 0.5                 # 阶段交叉熵权重
+  w_text: 1.0                  # joint 阶段文本项总权重
+  inferred_weight: 0.7         # 句子未写明字段的损失权重
+  phase_mode: sign             # 图内确定性相位
+  acoustic_checkpoint: runs/synth/best.pt
+  checkpoint: runs/text_synth/best.pt
+  init_checkpoint: null
+
+text_service:
+  onnx_path: runs/text_synth/text_noise_synthesizer.onnx
+  quantized_onnx_path: runs/text_synth/text_noise_synthesizer.int8.onnx
+  prefer_quantized: true
+  metadata: runs/text_synth/text_model_metadata.json
+  host: 127.0.0.1
+  port: 8001
+  default_seed: null           # null = 每次请求换一种相位纹理
+  max_batch: 8
+  output_dir: runs/text_synth/api_out

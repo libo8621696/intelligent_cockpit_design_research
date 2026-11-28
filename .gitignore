@@ -1,0 +1,73 @@
+# ============================================================
+# 智能驾驶舱设计研究仓库 — 发布白名单过滤器
+# 仅源码、SQL 种子、小型元数据与文档进入版本控制。
+# ============================================================
+
+# ---------- 依赖与构建产物 ----------
+node_modules/
+**/node_modules/
+backend/target/
+frontend/dist/
+frontend/.vite/
+**/*.tsbuildinfo
+*.tgz
+*.tar.gz
+*.zip
+
+# ---------- Python 缓存与测试缓存 ----------
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+**/.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# ---------- 运行时状态 / 日志 / PID ----------
+*.log
+*.pid
+*.bak
+*.bak-*
+*.shm
+*.wal
+backend/cockpit.db
+backend/cockpit.db.*
+backend/cockpit.db-shm
+backend/cockpit.db-wal
+backend/backend.log
+backend/frontend.log
+noise_separation/noise_separation/runs/
+noise_separation/noise_separation/.probes/
+noise_separation/noise_separation/dist/
+noise_separation/noise_separation/wheels/
+
+# ---------- 大体积数据资产（按需另行分发，见 README "Data Availability"） ----------
+backend/noise_clips/
+backend/spectrum_plots/
+
+# ---------- 历史副本 / 临时目录 ----------
+tmp/
+temp/
+*.tmp
+
+# ---------- 内部机密文档（含个人信息 / 内部网络拓扑 / 未脱密材料） ----------
+# 如需公开，请先完成脱密审批并移除个人信息后单独提交。
+*.docx
+0920v6版软件内网部署架构设计.md
+README-update.md
+智能驾驶舱交互设计技术PHP自查报告.md
+
+# ---------- 编辑器 / 操作系统 ----------
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------- WorkBuddy 工作记忆（非项目资产） ----------
+.workbuddy/
+
+# ---------- 误建的空文件 ----------
+直接跳到
+请**不要再执行**上一版那条

@@ -1,0 +1,119 @@
+:root {
+  --bg-primary: #050d1a;
+  --bg-secondary: #0a1628;
+  --bg-card: rgba(12, 31, 58, 0.7);
+  --border-color: #1a3a5c;
+  --text-primary: #e2e8f0;
+  --text-secondary: #7aadcc;
+  --text-muted: #4a7a9b;
+  --accent-cyan: #00b4d8;
+  --accent-green: #06d6a0;
+  --accent-orange: #f77f00;
+  --accent-purple: #7209b7;
+  --accent-red: #e63946;
+}
+
+html, body, #app {
+  height: 100%;
+  margin: 0;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: 'Microsoft YaHei', 'PingFang SC', 'Noto Sans SC', 'Segoe UI', system-ui, sans-serif;
+  font-size: 14px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-size: 12px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.2s;
+  background: rgba(255,255,255,0.06);
+  color: var(--text-secondary);
+}
+.btn:hover { opacity: 0.85; }
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+}
+
+.progress-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255,255,255,0.08);
+  overflow: hidden;
+}
+.progress-bar > div {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.6s ease;
+}
+
+table.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+table.data-table th {
+  text-align: left;
+  padding: 8px 6px;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border-color);
+  font-weight: 500;
+}
+table.data-table td {
+  padding: 8px 6px;
+  border-bottom: 1px solid rgba(26,58,92,0.4);
+}
+table.data-table tr:hover td {
+  background: rgba(0,180,216,0.04);
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: rgba(0,20,40,0.6);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+}
+.tab {
+  flex: 1;
+  text-align: center;
+  padding: 8px 0;
+  border-radius: 8px;
+  font-size: 12px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  color: var(--text-muted);
+  transition: all 0.2s;
+}
+.tab.active {
+  background: linear-gradient(135deg, rgba(0,180,216,0.15), rgba(0,119,182,0.1));
+  color: var(--accent-cyan);
+  border-color: rgba(0,180,216,0.3);
+}
+
+.icon-btn {
+  width: 36px; height: 36px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.2s;
+}

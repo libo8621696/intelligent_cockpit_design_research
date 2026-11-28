@@ -1,0 +1,36 @@
+# 训练 / 分离 / 导出 / 推理 全部依赖（Python 3.9~3.11，x86_64）
+# 安装：python3 -m pip install -r requirements.txt
+# 详细分环境步骤见 README-update.md 第 9 章 §9.4.1。
+#
+# Python 版本要求：
+#   · 训练机 A（Ubuntu 22.04）自带 Python 3.10，满足要求。
+#   · 训练机 B（Ubuntu 18.04）自带 Python 3.6，装不了现代 torch；
+#     请先准备 Python 3.8~3.10（pyenv / conda / 源码编译），再装本文件。
+#   · 文本模型 dynamo ONNX 导出需要 torch>=2.6 + onnxscript；
+#     老 V100 机器可用 SKIP_EXPORT=1 只训练，导出交给 L20 机或开发机。
+
+# ---------------- 训练 / 分离（必需）----------------
+numpy>=1.26
+scipy>=1.10
+PyYAML>=6.0
+Pillow>=10.0          # scripts/text_to_noise.py 生成 PNG 频谱图需要
+torch>=2.1
+
+# PyTorch CUDA 版（先装 CUDA 版再装本文件，避免被 PyPI 的 CPU 版覆盖）：
+#   L20  + Ubuntu 22.04：pip install torch --index-url https://download.pytorch.org/whl/cu121
+#   V100 + Ubuntu 18.04：pip install torch --index-url https://download.pytorch.org/whl/cu118
+# 4×L20 与 2×V100 均通过标准 NCCL DDP 训练，无需额外框架。
+
+# ---------------- ONNX 导出 / INT8 量化（训练机 A 与开发机必需）----------------
+# 训练机 B 若使用 SKIP_EXPORT=1，可不装本组。
+onnx>=1.16
+onnxruntime>=1.17
+onnxscript>=0.2       # torch.onnx.export(..., dynamo=True) 需要
+
+# ---------------- 可选 ----------------
+fastapi>=0.110        # 仅 noise_sep.service（Python 版微服务）需要
+uvicorn>=0.27         # 纯内网部署用的是 runtime/text_noise_server.py，不需要这两个
+pytest>=8.0           # 跑 tests/ 与 §9.9 验收清单需要
+
+# 注意：部署机 <DEPLOY_HOST> 完全内网，禁止 pip install；
+# 其依赖由 scripts/build_offline_bundle.py 把 wheel 解压进 vendor/ 随包携带。

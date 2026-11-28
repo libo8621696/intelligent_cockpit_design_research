@@ -1,0 +1,138 @@
+# 端到端冒烟配置：极小网络 + 少量调用，用于 CI / 新环境自检。
+# 不追求训练效果，只验证「数据库 → 分离训练 → 提取 → 合成器训练 → 推理」链路。
+# 默认在 CPU 上跑；在 L20/V100 上冒烟可设 NOISE_SEP_DEVICE=cuda。
+
+data:
+  database: data/noise_database.json
+  strict_records: data/flight_noise_metadata.json
+  sqlite: backend/cockpit.db
+  clips_root: backend/noise_clips
+  stage_grouped: true
+  num_workers: 0
+  wave_scale: 0.5
+
+model:
+  n_src: 3
+  in_chan: 2
+  channels: 32
+  bottleneck: 16
+  kernel_size: 128
+  stride: 64
+  num_blocks: 2
+  num_repeats: 1
+  mixture_consistency: magsq
+
+loss:
+  lambda_time: 1.0
+  lambda_snr: 1.0
+  lambda_spatial: 0.2
+  lambda_div: 0.05
+  n_fft: 2048
+  hop_length: 512
+
+train:
+  epochs: 1
+  batch_size: 1
+  val_batch_size: 1
+  lr: 0.001
+  weight_decay: 0.00001
+  grad_accum: 1
+  grad_clip: 5.0
+  amp: false
+  seed: 0
+  val_fraction: 0.05
+  log_every: 1
+
+separate:
+  checkpoint: runs/smoke/separation/best.pt
+  output_dir: runs/smoke/separated
+  batch_size: 1
+  save_audio: false
+  limit: 0
+  per_recording: 2
+  onnx_path: runs/smoke/separation/noise_separator.onnx
+  quantized_onnx_path: runs/smoke/separation/noise_separator.int8.onnx
+
+synth:
+  n_fft: 2048
+  hop_length: 512
+  sample_rate: 65536
+  time_frames: 641
+  hidden: [32, 64]
+  rank: 4
+  time_rank: 2
+  epochs: 1
+  batch_size: 4
+  lr: 0.001
+  weight_decay: 0.0001
+  val_fraction: 0.05
+  w_template: 1.0
+  w_modulation: 0.5
+  w_leq: 1.0
+  num_workers: 0
+  separated_database: runs/smoke/separated/separated_database.json
+  checkpoint: runs/smoke/synth/best.pt
+  onnx_path: runs/smoke/synth/noise_synthesizer.onnx
+  quantized_onnx_path: runs/smoke/synth/noise_synthesizer.int8.onnx
+  metadata: runs/smoke/synth/synth_metadata.json
+  normalizer: runs/smoke/separation/normalizer.json
+
+infer:
+  checkpoint: runs/smoke/synth/best.pt
+  normalizer: runs/smoke/separation/normalizer.json
+  sample_rate: 65536
+  duration_sec: 5.0
+  n_fft: 2048
+  hop_length: 512
+  calibration_offset_db: 112.82
+  random_seed: 0
+  leq_range: [40.0, 120.0]
+
+service:
+  onnx_path: runs/smoke/synth/noise_synthesizer.onnx
+  quantized_onnx_path: runs/smoke/synth/noise_synthesizer.int8.onnx
+  prefer_quantized: true
+  metadata: runs/smoke/synth/synth_metadata.json
+  host: 127.0.0.1
+  port: 8000
+
+text_synth:
+  embed_dim: 16
+  conv_channels: [16, 24]
+  dilations: [1, 2]
+  conv_kernel: 5
+  dropout: 0.0
+  adapter_dim: 16              # 必须 = param_dim(12) + num_stages(4)
+  adapter: true
+  use_slots: true
+  slot_window: 24
+  max_len: 192
+  stage: text
+  text_epochs: 1
+  joint_epochs: 1
+  text_lr: 0.001
+  joint_lr: 0.0002
+  weight_decay: 0.0001
+  batch_size: 4
+  num_workers: 0
+  val_fraction: 0.1
+  variants: [full, medium, sparse]
+  w_param: 1.0
+  w_stage: 0.5
+  w_text: 1.0
+  inferred_weight: 0.7
+  phase_mode: sign
+  acoustic_checkpoint: runs/smoke/synth/best.pt
+  checkpoint: runs/smoke/text_synth/best.pt
+  init_checkpoint: null
+
+text_service:
+  onnx_path: runs/smoke/text_synth/text_noise_synthesizer.onnx
+  quantized_onnx_path: runs/smoke/text_synth/text_noise_synthesizer.int8.onnx
+  prefer_quantized: true
+  metadata: runs/smoke/text_synth/text_model_metadata.json
+  host: 127.0.0.1
+  port: 8001
+  default_seed: 0
+  max_batch: 4
+  output_dir: runs/smoke/text_synth/api_out

@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local/noise-separation/flight_noise_metadata.schema.json",
+  "title": "飞行参数-噪声片段结构化数据库（严格对象列表）",
+  "description": "对应《噪声分离神经网络模型构建-待填充20261018v1.docx》§数据完整性约束。由 backend/cockpit.db + backend/noise_clips 构建；file_path 为 ch1 片段（16 bit/44.1 kHz 单声道 5 s，训练时与 ch2 配对重采样为双通道）。12 个飞行参数必须存在且为有限数值，stage_idx ∈ [0,4)。数组顺序即数据库顺序，键顺序固定。",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "file_path",
+      "leq",
+      "N1",
+      "N2",
+      "pitch",
+      "roll",
+      "ias",
+      "tas",
+      "mach",
+      "sat",
+      "tat",
+      "hp",
+      "alt",
+      "stage_idx"
+    ],
+    "properties": {
+      "file_path": {
+        "type": "string",
+        "minLength": 1,
+        "description": "WAV 路径，支持绝对路径或相对仓库根的 ./backend/noise_clips/... 形式"
+      },
+      "leq": {"type": "number", "description": "双通道能量平均 A 计权等效声级 LAeq，dB(A)"},
+      "N1": {"type": "number", "description": "左右发风扇转速均值，%N1"},
+      "N2": {"type": "number", "description": "左右发核心机转速均值，%N2"},
+      "pitch": {"type": "number", "description": "FCM1 Voted IRS Pitch，deg"},
+      "roll": {"type": "number", "description": "FCM1 Voted IRS Roll，deg"},
+      "ias": {"type": "number", "description": "校准空速 CAS，kt"},
+      "tas": {"type": "number", "description": "真实空速，kt"},
+      "mach": {"type": "number", "description": "马赫数"},
+      "sat": {"type": "number", "description": "静温 SAT，degC"},
+      "tat": {"type": "number", "description": "全温 TAT，degC"},
+      "hp": {"type": "number", "description": "气压高度，ft"},
+      "alt": {"type": "number", "description": "绝对高度（GNSS/惯导混合 MSL），ft"},
+      "stage_idx": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 3,
+        "description": "飞行阶段 One-Hot 索引：0=ground，1=takeoff_climb，2=cruise，3=descent_approach"
+      }
+    },
+    "propertyOrder": [
+      "file_path",
+      "leq",
+      "N1",
+      "N2",
+      "pitch",
+      "roll",
+      "ias",
+      "tas",
+      "mach",
+      "sat",
+      "tat",
+      "hp",
+      "alt",
+      "stage_idx"
+    ]
+  }
+}

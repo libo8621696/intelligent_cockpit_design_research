@@ -1,0 +1,60 @@
+server:
+  # 注意: 默认 8080。本项目部署机上 8080 被 code-server (VS Code Web) 占用,
+  # 故后端改用 8081, 前端代理 /api 到 8081。如有环境变化可改回 8080。
+  port: 8081
+  tomcat:
+    # Allow long-running batch import requests
+    connection-timeout: 300000
+    # Max post size: 50MB to handle large Excel imports
+    max-http-form-post-size: 52428800
+  servlet:
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+
+spring:
+  application:
+    name: cockpit-backend
+  # Enable HTTP compression for large JSON responses
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 50MB
+  # SQLite file-based database (persistent)
+  datasource:
+    url: jdbc:sqlite:cockpit.db
+    driver-class-name: org.sqlite.JDBC
+    # HikariCP connection pool settings (keep connections alive)
+    hikari:
+      # 批量评分期间前端会持续写分；把连接获取超时从 30s 提到 120s，
+      # 避免并发写库时出现「Connection is not available ... 30000ms」导致整批失败
+      connection-timeout: 120000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+      maximum-pool-size: 5
+  sql:
+    init:
+      mode: always
+      encoding: UTF-8
+      schema-locations: classpath:db/schema.sql
+
+# MySQL configuration (uncomment to switch)
+#  datasource:
+#    url: jdbc:mysql://localhost:3306/cockpit_db?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai&useSSL=false
+#    username: root
+#    password: root
+#    driver-class-name: com.mysql.cj.jdbc.Driver
+
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      id-type: auto
+      # SQLite does not require logic-delete settings
+
+logging:
+  level:
+    com.cockpit.mapper: debug

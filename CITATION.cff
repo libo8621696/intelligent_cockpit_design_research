@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use this research codebase, please cite it as below."
+title: "Intelligent Cockpit Design Research: Multi-modal Interaction Verification and Self-supervised Cockpit Noise Modelling"
+abstract: >-
+  An integrated research platform for civil aircraft intelligent cockpit interaction design,
+  combining a Vue 3 / Spring Boot verification toolchain with a self-supervised MC-MixIT
+  acoustic pipeline for noise separation, parametric synthesis, and text-conditioned generation.
+authors:
+  - family-names: Li
+    given-names: Bo
+version: 1.0.0
+date-released: "2026-11-28"
+url: "https://github.com/libo8621696/intelligent_cockpit_design_research"
+repository-code: "https://github.com/libo8621696/intelligent_cockpit_design_research"
+keywords:
+  - intelligent cockpit
+  - human-machine interaction
+  - multi-modal interaction
+  - mixture invariant training
+  - self-supervised sound separation
+  - cockpit noise
+  - Cohen's kappa
+  - ONNX
+license: other
